@@ -71,7 +71,35 @@ jobs:
           pkill -f "app-staging/src/server.js" || true
           RUNNER_TRACKING_ID="" nohup env PORT=3001 node ~/app-staging/src/server.js > ~/app-staging/server.log 2>&1 &
           sleep 2
-          curl -f http://localhost:3001/tasks
+
+      - name: Test de fumée fonctionnel sur staging (port 3001)
+        run: |
+          node -e '
+            (async () => {
+              const base = "http://localhost:3001";
+              const listRes = await fetch(base + "/tasks");
+              if (listRes.status !== 200) throw new Error("GET /tasks attendu 200, recu " + listRes.status);
+              console.log("OK - GET /tasks -> 200");
+
+              const createRes = await fetch(base + "/tasks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title: "smoke-test" })
+              });
+              if (createRes.status !== 201) throw new Error("POST /tasks attendu 201, recu " + createRes.status);
+              const created = await createRes.json();
+              if (!created.id) throw new Error("Identifiant manquant apres POST /tasks");
+              console.log("OK - POST /tasks -> 201 (id=" + created.id + ")");
+
+              const notFoundRes = await fetch(base + "/tasks/999999");
+              if (notFoundRes.status !== 404) throw new Error("GET /tasks/999999 attendu 404, recu " + notFoundRes.status);
+              console.log("OK - GET /tasks/999999 -> 404");
+
+              const delRes = await fetch(base + "/tasks/" + created.id, { method: "DELETE" });
+              if (delRes.status !== 200 && delRes.status !== 204) throw new Error("DELETE /tasks/" + created.id + " attendu 200/204, recu " + delRes.status);
+              console.log("OK - DELETE /tasks/" + created.id + " -> " + delRes.status);
+            })().catch(err => { console.error("ECHEC SMOKE TEST :", err.message); process.exit(1); });
+          '
 
   deploy-production:
     needs: deploy-staging
@@ -91,4 +119,32 @@ jobs:
           pkill -f "app-production/src/server.js" || true
           RUNNER_TRACKING_ID="" nohup env PORT=3002 node ~/app-production/src/server.js > ~/app-production/server.log 2>&1 &
           sleep 2
-          curl -f http://localhost:3002/tasks
+
+      - name: Test de fumée fonctionnel sur production (port 3002)
+        run: |
+          node -e '
+            (async () => {
+              const base = "http://localhost:3002";
+              const listRes = await fetch(base + "/tasks");
+              if (listRes.status !== 200) throw new Error("GET /tasks attendu 200, recu " + listRes.status);
+              console.log("OK - GET /tasks -> 200");
+
+              const createRes = await fetch(base + "/tasks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title: "smoke-test" })
+              });
+              if (createRes.status !== 201) throw new Error("POST /tasks attendu 201, recu " + createRes.status);
+              const created = await createRes.json();
+              if (!created.id) throw new Error("Identifiant manquant apres POST /tasks");
+              console.log("OK - POST /tasks -> 201 (id=" + created.id + ")");
+
+              const notFoundRes = await fetch(base + "/tasks/999999");
+              if (notFoundRes.status !== 404) throw new Error("GET /tasks/999999 attendu 404, recu " + notFoundRes.status);
+              console.log("OK - GET /tasks/999999 -> 404");
+
+              const delRes = await fetch(base + "/tasks/" + created.id, { method: "DELETE" });
+              if (delRes.status !== 200 && delRes.status !== 204) throw new Error("DELETE /tasks/" + created.id + " attendu 200/204, recu " + delRes.status);
+              console.log("OK - DELETE /tasks/" + created.id + " -> " + delRes.status);
+            })().catch(err => { console.error("ECHEC SMOKE TEST :", err.message); process.exit(1); });
+          '
