@@ -52,3 +52,43 @@ jobs:
         with:
           name: app
           path: app.zip
+
+  deploy-staging:
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: self-hosted
+    environment: staging
+    steps:
+      - name: Télécharger l'artefact
+        uses: actions/download-artifact@v4
+        with:
+          name: app
+
+      - name: Déployer sur staging (port 3001)
+        run: |
+          mkdir -p ~/app-staging
+          unzip -o app.zip -d ~/app-staging
+          pkill -f "app-staging/src/server.js" || true
+          RUNNER_TRACKING_ID="" nohup env PORT=3001 node ~/app-staging/src/server.js > ~/app-staging/server.log 2>&1 &
+          sleep 2
+          curl -f http://localhost:3001/tasks
+
+  deploy-production:
+    needs: deploy-staging
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: self-hosted
+    environment: production
+    steps:
+      - name: Télécharger l'artefact
+        uses: actions/download-artifact@v4
+        with:
+          name: app
+
+      - name: Déployer sur production (port 3002)
+        run: |
+          mkdir -p ~/app-production
+          unzip -o app.zip -d ~/app-production
+          pkill -f "app-production/src/server.js" || true
+          RUNNER_TRACKING_ID="" nohup env PORT=3002 node ~/app-production/src/server.js > ~/app-production/server.log 2>&1 &
+          sleep 2
+          curl -f http://localhost:3002/tasks
