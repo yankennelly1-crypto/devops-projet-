@@ -148,3 +148,29 @@ jobs:
               console.log("OK - DELETE /tasks/" + created.id + " -> " + delRes.status);
             })().catch(err => { console.error("ECHEC SMOKE TEST :", err.message); process.exit(1); });
           '
+
+  release:
+    needs: deploy-production
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Télécharger l'artefact
+        uses: actions/download-artifact@v4
+        with:
+          name: app
+
+      - name: Publier la release GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BASE_VER=$(node -p "require('./package.json').version")
+          TAG="v${BASE_VER}-${{ github.run_number }}"
+          gh release create "$TAG" app.zip \
+            --target "${{ github.sha }}" \
+            --title "Release $TAG" \
+            --generate-notes
