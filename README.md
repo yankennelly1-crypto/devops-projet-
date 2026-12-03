@@ -1,42 +1,41 @@
-# devops-projet
+# devops-projet-
 
-API de gestion de tâches (Node.js, Express) fournie pour le projet DevOps en binôme.
-L'application est complète et testée : votre travail porte uniquement sur le pipeline CI/CD
-et sur la façon de travailler à deux avec GitHub.
+![CI/CD](https://github.com/yankennelly1-crypto/devops-projet-/actions/workflows/ci-cd.yml/badge.svg)
 
-> Remplacez cette ligne par les noms du binôme et le badge de statut du pipeline.
+API REST Node.js de gestion de tâches accompagnée d'un pipeline complet d'intégration et de déploiement continu sous GitHub Actions.
 
-## Démarrer
-
-Prérequis : Node.js 22 ou plus (déjà installé dans GitHub Codespaces).
+## Installation et démarrage
 
 ```bash
-npm ci          # installe exactement les versions du package-lock.json
-npm run lint    # vérifie le style du code
-npm test        # lance les 12 tests
-npm start       # démarre l'API sur http://localhost:3000
+npm ci
+npm start
 ```
 
-## Routes
+Par défaut, le serveur écoute sur le port défini par la variable d'environnement `PORT` (ou `3000`).
 
-| Route | Rôle | Réponses |
-| --- | --- | --- |
-| `GET /` | Message et version déployée | 200 |
-| `GET /health` | État de l'application | 200 |
-| `GET /tasks` | Liste des tâches | 200 |
-| `POST /tasks` | Crée une tâche à partir de `{ "title": "..." }` | 201, 400 |
-| `GET /tasks/:id` | Lit une tâche | 200, 404 |
-| `PATCH /tasks/:id` | Modifie `done` à partir de `{ "done": true }` | 200, 400, 404 |
-| `DELETE /tasks/:id` | Supprime une tâche | 204, 404 |
-
-Les tâches sont gardées en mémoire : la liste repart à zéro à chaque redémarrage.
-La version affichée par `GET /` vient de la variable d'environnement `APP_VERSION`.
-
-## Exemples
+## Qualité du code et tests
 
 ```bash
-curl -s localhost:3000/tasks
-curl -s -X POST localhost:3000/tasks -H 'Content-Type: application/json' -d '{"title":"Préparer la démo"}'
-curl -s -X PATCH localhost:3000/tasks/1 -H 'Content-Type: application/json' -d '{"done":true}'
-curl -s -X DELETE localhost:3000/tasks/1 -o /dev/null -w '%{http_code}\n'
+# Vérification du style (lint)
+npm run lint
+
+# Exécution des tests unitaires et mesure de la couverture (seuil minimal : 80 %)
+node --test --experimental-test-coverage
 ```
+
+## Routes de l'API
+
+| Méthode | Route | Description |
+| :--- | :--- | :--- |
+| `GET` | `/tasks` | Récupérer la liste des tâches |
+| `POST` | `/tasks` | Créer une nouvelle tâche (`{"title": "..."}`) |
+| `GET` | `/tasks/:id` | Consulter une tâche par son identifiant |
+| `DELETE` | `/tasks/:id` | Supprimer une tâche existante |
+
+## Architecture CI/CD
+
+- **Intégration continue (`ci`)** : exécution du linter, des tests et du contrôle de couverture (80 % minimum) sur une matrice **Node.js 20 et 22**, suivie de la création de l'artefact `app.zip`.
+- **Déploiement staging (`deploy-staging`)** : déploiement automatique sur *runner* auto-hébergé (port `3001`) à chaque fusion sur `main`, validé par un test de fumée fonctionnel.
+- **Déploiement production (`deploy-production`)** : déploiement sur le port `3002` soumis à une approbation manuelle obligatoire, suivi d'un test de fumée fonctionnel.
+- **Releases automatiques (`release`)** : création automatique d'un tag et publication d'une release GitHub avec l'archive `app.zip`.
+- **Maintenance (`dependabot.yml`)** : vérification hebdomadaire des mises à jour `npm` et `github-actions`.
