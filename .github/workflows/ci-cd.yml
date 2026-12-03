@@ -28,8 +28,8 @@ jobs:
       - name: Vérifier le style (lint)
         run: npm run lint
 
-      - name: Lancer les tests
-        run: npm test
+      - name: Lancer les tests avec seuil de couverture (80 %)
+        run: node --test --experimental-test-coverage --test-coverage-lines=80
 
       - name: Construire l'artefact
         if: matrix.node-version == 22
