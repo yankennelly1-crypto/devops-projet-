@@ -28,8 +28,19 @@ jobs:
       - name: Vérifier le style (lint)
         run: npm run lint
 
-      - name: Lancer les tests
-        run: npm test
+      - name: Lancer les tests avec seuil de couverture (80 %)
+        run: |
+          set -o pipefail
+          node --test --experimental-test-coverage | tee coverage.txt
+          node -e '
+            const fs = require("fs");
+            const txt = fs.readFileSync("coverage.txt", "utf8");
+            const match = txt.match(/all files\s*\|\s*([\d.]+)/);
+            if (!match) { console.error("Rapport de couverture introuvable"); process.exit(1); }
+            const pct = parseFloat(match[1]);
+            console.log("Couverture des lignes : " + pct + "% (minimum requis : 80%)");
+            if (pct < 80) { console.error("Echec : couverture inferieure a 80 %"); process.exit(1); }
+          '
 
       - name: Construire l'artefact
         if: matrix.node-version == 22
