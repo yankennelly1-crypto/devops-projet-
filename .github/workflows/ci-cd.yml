@@ -9,14 +9,17 @@ on:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
 
-      - name: Installer Node.js
+      - name: Installer Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Installer les dépendances
@@ -29,9 +32,11 @@ jobs:
         run: npm test
 
       - name: Construire l'artefact
+        if: matrix.node-version == 22
         run: zip -r app.zip src package.json package-lock.json node_modules
 
       - name: Publier l'artefact
+        if: matrix.node-version == 22
         uses: actions/upload-artifact@v4
         with:
           name: app
