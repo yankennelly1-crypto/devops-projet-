@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Analyser les dépendances de la PR
         uses: actions/dependency-review-action@v4
         with:
