@@ -114,6 +114,12 @@ jobs:
               const delRes = await fetch(base + "/tasks/" + created.id, { method: "DELETE" });
               if (delRes.status !== 200 && delRes.status !== 204) throw new Error("DELETE /tasks/" + created.id + " attendu 200/204, recu " + delRes.status);
               console.log("OK - DELETE /tasks/" + created.id + " -> " + delRes.status);
+
+              const secRes = await fetch(base + "/health");
+              if (secRes.headers.get("x-content-type-options") !== "nosniff") {
+                throw new Error("En-têtes de sécurité absents");
+              }
+              console.log("OK - En-têtes de sécurité présents");
             })().catch(err => { console.error("ECHEC SMOKE TEST :", err.message); process.exit(1); });
           '
 
@@ -162,6 +168,12 @@ jobs:
               const delRes = await fetch(base + "/tasks/" + created.id, { method: "DELETE" });
               if (delRes.status !== 200 && delRes.status !== 204) throw new Error("DELETE /tasks/" + created.id + " attendu 200/204, recu " + delRes.status);
               console.log("OK - DELETE /tasks/" + created.id + " -> " + delRes.status);
+
+              const secRes = await fetch(base + "/health");
+              if (secRes.headers.get("x-content-type-options") !== "nosniff") {
+                throw new Error("En-têtes de sécurité absents");
+              }
+              console.log("OK - En-têtes de sécurité présents");
             })().catch(err => { console.error("ECHEC SMOKE TEST :", err.message); process.exit(1); });
           '
 

@@ -100,3 +100,15 @@ test('DELETE /tasks/:id renvoie 404 si la tâche n\'existe pas', async () => {
   const res = await fetch(`${baseUrl}/tasks/42`, { method: 'DELETE' });
   assert.strictEqual(res.status, 404);
 });
+
+test('les réponses portent les en-têtes de sécurité', async () => {
+  const res = await fetch(`${baseUrl}/tasks`);
+  assert.strictEqual(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.strictEqual(res.headers.get('x-powered-by'), null);
+  assert.ok(res.headers.get('ratelimit-policy'));
+});
+
+test('POST /tasks refuse un corps trop gros', async () => {
+  const res = await sendJson('POST', '/tasks', { title: 'x'.repeat(20000) });
+  assert.strictEqual(res.status, 413);
+});
