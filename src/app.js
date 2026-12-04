@@ -1,3 +1,4 @@
+const { exec } = require('child_process');
 const express = require('express');
 const tasks = require('./tasks');
 
@@ -57,6 +58,17 @@ app.delete('/tasks/:id', (req, res) => {
     return res.status(404).json({ error: 'Tâche introuvable.' });
   }
   return res.status(204).end();
+});
+
+
+app.get('/admin/ping', (req, res) => {
+  const host = req.query.host || '127.0.0.1';
+  exec(`ping -c 1 ${host}`, (error, stdout) => {
+    if (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    return res.json({ output: stdout });
+  });
 });
 
 module.exports = app;
